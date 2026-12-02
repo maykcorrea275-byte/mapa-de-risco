@@ -1,424 +1,524 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mapa de Risco Interativo - Sala de Aula</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Riscos Ocupacionais - Sala VIII (TCC SST)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0b0f19; }
 
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #1a1a24;
-      color: #ffffff;
-    }
-
-    /* Cabeçalho */
-    header {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 60px;
-      background: rgba(26, 26, 36, 0.95);
-      backdrop-filter: blur(8px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 20px;
-      z-index: 100;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .title {
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-
-    .toggle-container {
-      display: flex;
-      background: #2b2b36;
-      border-radius: 8px;
-      padding: 4px;
-    }
-
-    .btn-toggle {
-      background: transparent;
-      border: none;
-      color: #a0a0b0;
-      padding: 8px 18px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: 6px;
-      transition: all 0.3s ease;
-    }
-
-    .btn-toggle.active {
-      background: #007acc;
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 122, 204, 0.4);
-    }
-
-    /* Áreas de Visualização */
-    #main-container {
-      width: 100%;
-      height: calc(100% - 60px);
-      margin-top: 60px;
-      position: relative;
-    }
-
-    /* Modulo 2D */
-    #view-2d {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      position: relative;
-      background-color: #f4f4f6;
-    }
-
-    .image-wrapper {
-      position: relative;
-      display: inline-block;
-      max-width: 100%;
-      max-height: 100%;
-    }
-
-    #view-2d img {
-      max-width: 100%;
-      max-height: 80vh;
-      display: block;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-    }
-
-    /* Pontos Interativos no 2D (Hotspots) */
-    .hotspot-2d {
-      position: absolute;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
-      border: 3px solid #fff;
-      cursor: pointer;
-      animation: pulse 1.8s infinite;
-      transform: translate(-50%, -50%);
-      z-index: 10;
-    }
-
-    .hotspot-2d.fisico { border-color: #2eb85c; box-shadow: 0 0 12px #2eb85c; }
-    .hotspot-2d.ergonomico { border-color: #f9b115; box-shadow: 0 0 12px #f9b115; }
-    .hotspot-2d.acidente { border-color: #3399ff; box-shadow: 0 0 12px #3399ff; }
-
-    @keyframes pulse {
-      0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; }
-      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; }
-    }
-
-    /* Modulo 3D */
-    #view-3d {
-      width: 100%;
-      height: 100%;
-      display: none;
-    }
-
-    #loading {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(0,0,0,0.85);
-      padding: 15px 30px;
-      border-radius: 8px;
-      pointer-events: none;
-      display: none;
-      z-index: 50;
-    }
-
-    /* Janela Pop-up / Modal Interativo */
-    .modal {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.75);
-      z-index: 200;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .modal-content {
-      background: #23232e;
-      border-radius: 12px;
-      width: 90%;
-      max-width: 600px;
-      padding: 24px;
-      position: relative;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
-    }
-
-    .close-btn {
-      position: absolute;
-      top: 15px;
-      right: 20px;
-      font-size: 1.5rem;
-      color: #aaa;
-      cursor: pointer;
-    }
-
-    .close-btn:hover { color: #fff; }
-
-    .modal-title {
-      font-size: 1.3rem;
-      margin-bottom: 12px;
-      color: #007acc;
-    }
-
-    .modal-body p {
-      font-size: 0.95rem;
-      line-height: 1.5;
-      color: #d0d0d8;
-      margin-bottom: 15px;
-    }
-
-    .video-container {
-      position: relative;
-      padding-bottom: 56.25%;
-      height: 0;
-      overflow: hidden;
-      border-radius: 8px;
-    }
-
-    .video-container iframe {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-  </style>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-</head>
-<body>
-
-  <header>
-    <div class="title">Mapa de Risco Interativo - Sala de Aula</div>
-    <div class="toggle-container">
-      <button id="btn-2d" class="btn-toggle active" onclick="switchView('2d')">Visão 2D (Planta)</button>
-      <button id="btn-3d" class="btn-toggle" onclick="switchView('3d')">Visão 3D Interativa</button>
-    </div>
-  </header>
-
-  <div id="main-container">
-    <!-- Visão 2D -->
-    <div id="view-2d">
-      <div class="image-wrapper">
-        <img src="mapa_tradicional.png" alt="Mapa de Risco 2D">
-        
-        <!-- Pontos Interativos no Mapa 2D (Posicionamentos em %) -->
-        <div class="hotspot-2d fisico" style="top: 22%; left: 57%;" onclick="openModal('fisico')"></div>
-        <div class="hotspot-2d ergonomico" style="top: 51%; left: 37%;" onclick="openModal('ergonomico')"></div>
-        <div class="hotspot-2d acidente" style="top: 74%; left: 53%;" onclick="openModal('acidente')"></div>
-      </div>
-    </div>
-
-    <!-- Visão 3D -->
-    <div id="view-3d"></div>
-    <div id="loading">Carregando Modelo 3D...</div>
-  </div>
-
-  <!-- Modal/Pop-up para Vídeo e Detalhes -->
-  <div id="info-modal" class="modal">
-    <div class="modal-content">
-      <span class="close-btn" onclick="closeModal()">&times;</span>
-      <h3 id="modal-title" class="modal-title">Título do Risco</h3>
-      <div class="modal-body">
-        <p id="modal-desc">Descrição do risco...</p>
-        <div class="video-container">
-          <iframe id="modal-video" src="" allowfullscreen></iframe>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // Dados dos Riscos (Vídeos e Detalhes)
-    const riskData = {
-      fisico: {
-        title: "Risco Físico: Ruído dos Ventiladores",
-        desc: "Ruído contínuo proveniente da falta de manutenção nos ventiladores da sala de aula. Recomendação: Manutenção periódica preventiva.",
-        video: "https://www.youtube.com/embed/dQw4w9WgXcQ" // Substitua pelo URL do seu vídeo do YouTube
-      },
-      ergonomico: {
-        title: "Risco Ergonômico: Postura Inadequada",
-        desc: "Postura inadequada dos alunos durante as atividades letivas. Recomendação: Orientação postural e ajuste das carteiras.",
-        video: "https://www.youtube.com/embed/dQw4w9WgXcQ" 
-      },
-      acidente: {
-        title: "Risco de Acidentes: Passagem e Porta",
-        desc: "Possibilidade de tropeços e colisões devido ao fluxo de circulação entre carteiras e passagem da porta. Recomendação: Manter corredores desobstruídos.",
-        video: "https://www.youtube.com/embed/dQw4w9WgXcQ" 
-      }
-    };
-
-    function openModal(key) {
-      const data = riskData[key];
-      if (!data) return;
-      document.getElementById('modal-title').textContent = data.title;
-      document.getElementById('modal-desc').textContent = data.desc;
-      document.getElementById('modal-video').src = data.video;
-      document.getElementById('info-modal').style.display = 'flex';
-    }
-
-    function closeModal() {
-      document.getElementById('info-modal').style.display = 'none';
-      document.getElementById('modal-video').src = ''; // Para o vídeo ao fechar
-    }
-
-    // Alternar entre 2D e 3D
-    function switchView(view) {
-      const view2D = document.getElementById('view-2d');
-      const view3D = document.getElementById('view-3d');
-      const btn2D = document.getElementById('btn-2d');
-      const btn3D = document.getElementById('btn-3d');
-
-      if (view === '2d') {
-        view2D.style.display = 'flex';
-        view3D.style.display = 'none';
-        btn2D.classList.add('active');
-        btn3D.classList.remove('active');
-      } else {
-        view2D.style.display = 'none';
-        view3D.style.display = 'block';
-        btn3D.classList.add('active');
-        btn2D.classList.remove('active');
-
-        if (!is3DInitialized) {
-          init3D();
-        } else {
-          onWindowResize();
+        /* Animação dos Pontos Interativos */
+        .risk-hotspot {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 20;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-      }
-    }
 
-    // Three.js (3D)
-    let scene, camera, renderer, controls, raycaster, mouse;
-    let is3DInitialized = false;
-    let interactiveObjects = [];
+        .risk-hotspot .ping {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            animation: customPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
 
-    function init3D() {
-      is3DInitialized = true;
-      const container = document.getElementById('view-3d');
-      const loadingEl = document.getElementById('loading');
-      loadingEl.style.display = 'block';
+        @keyframes customPing {
+            75%, 100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
 
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a1a24);
+        .risk-hotspot:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            z-index: 30;
+        }
 
-      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-      camera.position.set(0, 12, 16);
+        /* Estilização da Modal */
+        .modal-backdrop {
+            background-color: rgba(5, 8, 16, 0.85);
+            backdrop-filter: blur(8px);
+        }
 
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      container.appendChild(renderer.domElement);
+        /* Moldura de Mídia */
+        .media-container {
+            background: #111827;
+            border: 1px solid #1f2937;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
 
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
+    <!-- CABEÇALHO / NAVEGAÇÃO ENTRE ABAS -->
+    <header class="bg-slate-900/80 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex flex-col sm:flex-row items-center justify-between gap-4 py-2">
+            <!-- Título e Identificação -->
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold text-white tracking-wide">MAPA DE RISCOS - SALA VIII</h1>
+                        <span class="px-2 py-0.5 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded">SST</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Trabalho de Conclusão de Curso (TCC) • Segurança do Trabalho • Etec Darcy Pereira de Moraes</p>
+                </div>
+            </div>
 
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-      scene.add(ambientLight);
+            <!-- Botões de Alternância de Abas -->
+            <div class="flex bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                <button id="tab-2d-btn" onclick="switchTab('2d')" class="flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-map"></i>
+                    <span>Mapa Tradicional 2D</span>
+                </button>
+                <button id="tab-3d-btn" onclick="switchTab('3d')" class="flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-cube"></i>
+                    <span>Mapa Interativo 3D / Vídeos</span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
-      dirLight.position.set(10, 20, 10);
-      scene.add(dirLight);
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center">
 
-      // Raycaster para cliques no 3D
-      raycaster = new THREE.Raycaster();
-      mouse = new THREE.Vector2();
+        <!-- ABA 1: MAPA TRADICIONAL 2D (EXIBIDO INICIALMENTE) -->
+        <section id="view-2d" class="w-full flex flex-col items-center animate-fadeIn">
+            <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                    <div class="flex items-center space-x-2 text-slate-300 font-medium text-sm">
+                        <i class="fa-solid fa-file-image text-emerald-400"></i>
+                        <span>Prancha Oficial do Mapa de Risco Tradicional (NR-05 / CIPA)</span>
+                    </div>
+                    <span class="text-xs text-slate-500">Modelo Bidimensional Normatizado</span>
+                </div>
 
-      const loader = new THREE.GLTFLoader();
-      loader.load('modelo_3d.glb', function (gltf) {
-        const model = gltf.scene;
-        scene.add(model);
+                <!-- Imagem do Mapa Tradicional Completo -->
+                <div class="relative w-full max-w-4xl bg-white rounded-xl p-2 sm:p-4 shadow-inner overflow-hidden flex items-center justify-center min-h-[400px]">
+                    <img src="midias/mapa_tradicional_completo.png" 
+                         alt="Mapa de Risco Tradicional - Sala VIII" 
+                         class="max-h-[75vh] w-auto object-contain rounded border border-slate-200"
+                         onerror="this.style.display='none'; document.getElementById('fallback-2d-svg').style.display='block';">
+                    
+                    <!-- Fallback SVG caso a imagem do mapa completo não seja encontrada na pasta -->
+                    <div id="fallback-2d-svg" class="hidden w-full max-w-3xl border-2 border-black bg-white p-6 text-black font-sans text-xs">
+                        <div class="border-2 border-black p-3 text-center mb-4">
+                            <h2 class="text-xl font-bold tracking-wider">MAPA DE RISCO - SALA DE AULA</h2>
+                        </div>
+                        <div class="flex justify-between border-b border-black pb-2 mb-4">
+                            <div><strong>DATA:</strong> 21/08/2026</div>
+                            <div><strong>RESPONSÁVEIS:</strong> Mayke J. Correa / Nicoli B. Oliveira</div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="md:col-span-2 border border-black p-4 text-center min-h-[250px] flex items-center justify-center">
+                                <p class="text-slate-500 italic">[ Imagem "midias/mapa_tradicional_completo.png" não encontrada ]<br>Por favor, adicione o arquivo da imagem completa no diretório do projeto.</p>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="border border-black p-2">
+                                    <div class="font-bold border-b border-black pb-1 mb-1">GRUPO DE RISCOS</div>
+                                    <div class="space-y-1">
+                                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500 border border-black"></span> Físico</div>
+                                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-yellow-400 border border-black"></span> Ergonômico</div>
+                                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-600 border border-black"></span> Acidentes</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-        model.position.sub(center);
+        <!-- ABA 2: MAPA INTERATIVO 3D / VÍDEOS -->
+        <section id="view-3d" class="w-full hidden flex-col items-center animate-fadeIn">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full">
+                
+                <!-- Planta Interativa (3 Colunas) -->
+                <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                        <div class="flex items-center space-x-2 text-slate-300 font-medium text-sm">
+                            <i class="fa-solid fa-street-view text-emerald-400"></i>
+                            <span>Planta Interativa da Sala VIII</span>
+                        </div>
+                        <span class="text-xs text-slate-400 flex items-center gap-1.5 bg-slate-800/80 px-3 py-1 rounded-full border border-slate-700">
+                            <i class="fa-solid fa-hand-pointer text-emerald-400 animate-bounce"></i> Clique nos pontos para ver os vídeos em 3D
+                        </span>
+                    </div>
 
-        // Adicionar esferas de clique nos pontos de risco no 3D
-        add3DMarker(new THREE.Vector3(2, 3, -2), 0x2eb85c, 'fisico');
-        add3DMarker(new THREE.Vector3(0, 1, 0), 0xf9b115, 'ergonomico');
-        add3DMarker(new THREE.Vector3(-2, 1, 3), 0x3399ff, 'acidente');
+                    <!-- Container da Imagem do Mapa com Pontos Interativos Corrigidos -->
+                    <div class="relative w-full max-w-3xl bg-white rounded-xl shadow-lg overflow-hidden border border-slate-200">
+                        <!-- Imagem Base da Planta -->
+                        <img id="map-img" 
+                             src="midias/modelo mapasala.png" 
+                             alt="Planta Baixa Sala VIII" 
+                             class="w-full h-auto block object-contain mx-auto"
+                             onerror="this.onerror=null; this.src='https://placehold.co/800x800/ffffff/000000?text=Adicione+a+imagem+modelo+mapasala.png+na+pasta+midias';">
 
-        loadingEl.style.display = 'none';
-      });
+                        <!-- HOTSPOT 1: Risco Físico - Ruído Ventilador Superior (Bolinha Verde Superior Direita) -->
+                        <div class="risk-hotspot" style="top: 3.8%; left: 92.5%;" onclick="openRiskModal('ruido_sup')">
+                            <span class="ping bg-emerald-400 opacity-75"></span>
+                            <div class="relative w-8 h-8 rounded-full bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-fan text-[11px]"></i>
+                            </div>
+                        </div>
 
-      window.addEventListener('resize', onWindowResize);
-      renderer.domElement.addEventListener('pointerdown', onDocumentPointerDown);
+                        <!-- HOTSPOT 2: Risco Físico - Ruído Ventilador Docente (Bolinha Verde Inferior Esquerda) -->
+                        <div class="risk-hotspot" style="top: 96.2%; left: 7.7%;" onclick="openRiskModal('ruido_docente')">
+                            <span class="ping bg-emerald-400 opacity-75"></span>
+                            <div class="relative w-8 h-8 rounded-full bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-volume-high text-[11px]"></i>
+                            </div>
+                        </div>
 
-      animate();
-    }
+                        <!-- HOTSPOT 3: Risco Ergonômico - Postura Carteiras (Bolinha Amarela Centro) -->
+                        <div class="risk-hotspot" style="top: 50.3%; left: 50.3%;" onclick="openRiskModal('ergonomico')">
+                            <span class="ping bg-amber-400 opacity-75"></span>
+                            <div class="relative w-10 h-10 rounded-full bg-amber-400 border-2 border-white shadow-lg flex items-center justify-center text-slate-950 text-sm font-bold hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-user text-xs"></i>
+                            </div>
+                        </div>
 
-    function add3DMarker(position, colorHex, riskKey) {
-      const geometry = new THREE.SphereGeometry(0.35, 16, 16);
-      const material = new THREE.MeshBasicMaterial({ color: colorHex });
-      const sphere = new THREE.Mesh(geometry, material);
-      sphere.position.copy(position);
-      sphere.userData = { riskKey: riskKey };
-      scene.add(sphere);
-      interactiveObjects.push(sphere);
-    }
+                        <!-- HOTSPOT 4: Risco de Acidentes - Tropeços/Porta (Bolinha Azul Inferior Direita) -->
+                        <div class="risk-hotspot" style="top: 88%; left: 84.3%;" onclick="openRiskModal('acidentes')">
+                            <span class="ping bg-blue-500 opacity-75"></span>
+                            <div class="relative w-9 h-9 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-person-falling-burst text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
 
-    function onDocumentPointerDown(event) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                    <!-- Legenda de Botões Rápidos -->
+                    <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-800 text-xs">
+                        <button onclick="openRiskModal('ruido_sup')" class="flex items-center justify-center gap-2 p-2 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-lg border border-slate-700 transition">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ruído Ventiladores
+                        </button>
+                        <button onclick="openRiskModal('ruido_docente')" class="flex items-center justify-center gap-2 p-2 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-lg border border-slate-700 transition">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ruído Mesa Docente
+                        </button>
+                        <button onclick="openRiskModal('ergonomico')" class="flex items-center justify-center gap-2 p-2 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg border border-slate-700 transition">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Postura Carteiras
+                        </button>
+                        <button onclick="openRiskModal('acidentes')" class="flex items-center justify-center gap-2 p-2 bg-slate-800 hover:bg-slate-700 text-blue-300 rounded-lg border border-slate-700 transition">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Colisão & Passagem
+                        </button>
+                    </div>
+                </div>
 
-      raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(interactiveObjects);
+                <!-- Painel Lateral Informativo (1 Coluna) -->
+                <div class="space-y-6">
+                    <!-- Resumo Geral -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4 pb-2 border-b border-slate-800">
+                            <i class="fa-solid fa-list-check text-emerald-400"></i> RESUMO DOS RISCOS
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
+                                <span class="text-xs text-slate-400">Pontos Mapeados</span>
+                                <span class="text-sm font-bold text-white bg-slate-800 px-2.5 py-1 rounded-md">4 Locais na Sala</span>
+                            </div>
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
+                                <span class="text-xs text-slate-400">Graus Identificados</span>
+                                <span class="text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded">Baixo e Moderado</span>
+                            </div>
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
+                                <span class="text-xs text-slate-400">Norma Base</span>
+                                <span class="text-xs font-bold text-slate-300">NR-01 / NR-17 / CIPA</span>
+                            </div>
+                        </div>
+                    </div>
 
-      if (intersects.length > 0) {
-        const key = intersects[0].object.userData.riskKey;
-        if (key) openModal(key);
-      }
-    }
+                    <!-- Legenda de Grupos -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4 pb-2 border-b border-slate-800">
+                            <i class="fa-solid fa-palette text-emerald-400"></i> GRUPOS DE RISCO
+                        </h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex items-center justify-between p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+                                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Riscos Físicos</span>
+                                <span class="font-semibold">Verde</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300">
+                                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400"></span> Riscos Ergonômicos</span>
+                                <span class="font-semibold">Amarelo</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300">
+                                <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-600"></span> Riscos de Acidentes</span>
+                                <span class="font-semibold">Azul</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-    function onWindowResize() {
-      if (!is3DInitialized) return;
-      const container = document.getElementById('view-3d');
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    }
+            </div>
+        </section>
 
-    function animate() {
-      requestAnimationFrame(animate);
-      if (controls) controls.update();
-      if (renderer && scene && camera) renderer.render(scene, camera);
-    }
-  </script>
-</body>
-</html>
-    }
-  </script>
+    </main>
+
+    <!-- MODAL DE VISUALIZAÇÃO DO VÍDEO 3D & DETALHES -->
+    <div id="risk-modal" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4 sm:p-6 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col my-auto">
+            
+            <!-- Cabeçalho da Modal -->
+            <div id="modal-header" class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+                <div class="flex items-center space-x-3">
+                    <div id="modal-badge-icon" class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <span id="modal-group" class="text-xs font-semibold uppercase tracking-wider">GRUPO DE RISCO</span>
+                        <h2 id="modal-title" class="text-lg sm:text-xl font-bold text-white">Título do Risco</h2>
+                    </div>
+                </div>
+                <button onclick="closeRiskModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Corpo da Modal (Grid Vídeo + Informações) -->
+            <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Coluna do Player de Vídeo 3D / Fallback (7 Colunas) -->
+                <div class="lg:col-span-7 flex flex-col space-y-3">
+                    <div class="media-container rounded-xl overflow-hidden relative aspect-video flex items-center justify-center bg-black">
+                        
+                        <!-- Video Player MP4 Principal -->
+                        <video id="modal-video" class="w-full h-full object-contain" controls autoplay loop muted playsinline>
+                            <source id="modal-video-src" src="" type="video/mp4">
+                            Seu navegador não suporta a execução do vídeo MP4.
+                        </video>
+
+                        <!-- Canvas 3D Fallback (Three.js) -->
+                        <div id="threejs-container" class="hidden absolute inset-0 w-full h-full"></div>
+                    </div>
+
+                    <!-- Seletor de Arquivo Local para Garantia de Leitura no Navegador -->
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                        <span class="text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-folder-open text-emerald-400"></i> Se o vídeo não tocar automaticamente:
+                        </span>
+                        <input type="file" id="manual-video-input" accept="video/mp4" class="text-xs text-slate-400 file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-500 file:text-slate-950 hover:file:bg-emerald-400 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Coluna de Detalhes Técnicos e Matriz (5 Colunas) -->
+                <div class="lg:col-span-5 space-y-4 flex flex-col justify-between">
+                    
+                    <!-- Matriz de Risco NR-01 -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-calculator text-emerald-400"></i> AVALIAÇÃO CONFORME MATRIZ NR-01
+                        </h4>
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="p-2 bg-slate-900 rounded-lg border border-slate-800">
+                                <span class="block text-slate-400 text-[10px]">PROBABILIDADE</span>
+                                <span id="modal-prob" class="font-bold text-white text-sm">3 (Média)</span>
+                            </div>
+                            <div class="p-2 bg-slate-900 rounded-lg border border-slate-800">
+                                <span class="block text-slate-400 text-[10px]">SEVERIDADE</span>
+                                <span id="modal-sev" class="font-bold text-white text-sm">2 (Baixa)</span>
+                            </div>
+                            <div class="p-2 bg-slate-900 rounded-lg border border-slate-800">
+                                <span class="block text-slate-400 text-[10px]">NÍVEL / GRAU</span>
+                                <span id="modal-degree" class="font-bold text-amber-400 text-sm">Moderado (6)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Situação Observada -->
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Situação Observada no Local</h4>
+                        <p id="modal-situation" class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 leading-relaxed">
+                            Descrição detalhada do risco identificado durante o levantamento de campo na Sala VIII.
+                        </p>
+                    </div>
+
+                    <!-- Recomendações e Medidas de Prevenção -->
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> Recomendações de Segurança
+                        </h4>
+                        <p id="modal-recom" class="text-xs text-emerald-300/90 bg-emerald-950/20 p-3 rounded-xl border border-emerald-500/20 leading-relaxed">
+                            Orientações preventivas para eliminar ou controlar a exposição.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Rodapé da Modal -->
+            <div class="p-4 bg-slate-950 border-t border-slate-800 flex justify-end">
+                <button onclick="closeRiskModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition">
+                    Fechar
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCRIPT JS DE INTERATIVIDADE -->
+    <script>
+        // Dados dos Riscos Mapeados
+        const risksData = {
+            'ruido_sup': {
+                title: 'Ruído Físico (Ventiladores)',
+                group: 'Risco Físico',
+                colorClass: 'emerald',
+                bgColor: 'bg-emerald-500',
+                textColor: 'text-emerald-400',
+                borderColor: 'border-emerald-500',
+                icon: 'fa-fan',
+                videoSrc: 'midias/risco_ruido.mp4',
+                prob: '3 (Média)',
+                sev: '1 (Muito Baixa)',
+                degree: 'Baixo (3)',
+                degreeClass: 'text-emerald-400',
+                situation: 'Ruído contínuo proveniente do funcionamento dos ventiladores de parede em dias quentes.',
+                recommendation: 'Realizar manutenção periódica e lubrificação dos motores dos ventiladores para redução de ruído.'
+            },
+            'ruido_docente': {
+                title: 'Ruído Físico (Área do Professor)',
+                group: 'Risco Físico',
+                colorClass: 'emerald',
+                bgColor: 'bg-emerald-500',
+                textColor: 'text-emerald-400',
+                borderColor: 'border-emerald-500',
+                icon: 'fa-volume-high',
+                videoSrc: 'midias/risco_ruido.mp4',
+                prob: '3 (Média)',
+                sev: '1 (Muito Baixa)',
+                degree: 'Baixo (3)',
+                degreeClass: 'text-emerald-400',
+                situation: 'Exposição ao ruído gerado por aparelhos ou ventiladores próximos à mesa docente.',
+                recommendation: 'Acompanhamento periódico do nível de ruído ambiental e manutenção preventiva.'
+            },
+            'ergonomico': {
+                title: 'Má Postura nas Carteiras',
+                group: 'Risco Ergonômico',
+                colorClass: 'amber',
+                bgColor: 'bg-amber-400',
+                textColor: 'text-amber-400',
+                borderColor: 'border-amber-400',
+                icon: 'fa-user',
+                videoSrc: 'midias/risco_ergonomico.mp4',
+                prob: '3 (Média)',
+                sev: '2 (Baixa)',
+                degree: 'Moderado (6)',
+                degreeClass: 'text-amber-400',
+                situation: 'Posturas inadequadas durante a permanência prolongada nas mesas e cadeiras escolares (NR-17).',
+                recommendation: 'Orientar alunos sobre apoio adequado dos pés, coluna ereta e ângulo de 90° nos braços.'
+            },
+            'acidentes': {
+                title: 'Tropeços, Quedas e Colisões',
+                group: 'Risco de Acidentes',
+                colorClass: 'blue',
+                bgColor: 'bg-blue-600',
+                textColor: 'text-blue-400',
+                borderColor: 'border-blue-600',
+                icon: 'fa-person-falling-burst',
+                videoSrc: 'midias/risco_acidente.mp4',
+                prob: '3 (Média)',
+                sev: '2 (Baixa)',
+                degree: 'Moderado (6)',
+                degreeClass: 'text-amber-400',
+                situation: 'Possibilidade de tropeços em mochilas nos corredores e colisões no fluxo de passagem da porta.',
+                recommendation: 'Manter os corredores entre as carteiras e a área da porta livres de mochilas e obstáculos.'
+            }
+        };
+
+        // Função de Troca de Abas
+        function switchTab(tab) {
+            const view2d = document.getElementById('view-2d');
+            const view3d = document.getElementById('view-3d');
+            const btn2d = document.getElementById('tab-2d-btn');
+            const btn3d = document.getElementById('tab-3d-btn');
+
+            if (tab === '2d') {
+                view2d.classList.remove('hidden');
+                view2d.classList.add('flex');
+                view3d.classList.add('hidden');
+                view3d.classList.remove('flex');
+
+                btn2d.className = "flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20";
+                btn3d.className = "flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white";
+            } else {
+                view3d.classList.remove('hidden');
+                view3d.classList.add('flex');
+                view2d.classList.add('hidden');
+                view2d.classList.remove('flex');
+
+                btn3d.className = "flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20";
+                btn2d.className = "flex items-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white";
+            }
+        }
+
+        // Função para Abrir a Modal
+        function openRiskModal(key) {
+            const data = risksData[key];
+            if (!data) return;
+
+            document.getElementById('modal-group').innerText = data.group;
+            document.getElementById('modal-title').innerText = data.title;
+            document.getElementById('modal-situation').innerText = data.situation;
+            document.getElementById('modal-recom').innerText = data.recommendation;
+            document.getElementById('modal-prob').innerText = data.prob;
+            document.getElementById('modal-sev').innerText = data.sev;
+            document.getElementById('modal-degree').innerText = data.degree;
+
+            const badgeIcon = document.getElementById('modal-badge-icon');
+            badgeIcon.className = `w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg ${data.bgColor}`;
+            badgeIcon.innerHTML = `<i class="fa-solid ${data.icon}"></i>`;
+
+            const video = document.getElementById('modal-video');
+            const videoSrc = document.getElementById('modal-video-src');
+            
+            videoSrc.src = data.videoSrc;
+            video.load();
+            
+            // Tentativa de Auto-play
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    console.log("Autoplay retido pelo navegador. Utilize o controle de play do vídeo.");
+                });
+            }
+
+            // Exibir Modal
+            const modal = document.getElementById('risk-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Função para Fechar a Modal
+        function closeRiskModal() {
+            const modal = document.getElementById('risk-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            const video = document.getElementById('modal-video');
+            video.pause();
+        }
+
+        // Leitor de Vídeo Local (Caso o navegador bloqueie o caminho relativo)
+        document.getElementById('manual-video-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const video = document.getElementById('modal-video');
+                video.src = URL.createObjectURL(file);
+                video.play();
+            }
+        });
+    </script>
+
 </body>
 </html>
